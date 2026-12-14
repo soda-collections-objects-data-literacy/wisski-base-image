@@ -45,6 +45,18 @@ SITE_PACKAGES_VERSION_FILE="/opt/drupal/web/sites/.wisski-packages-version"
 # Private files live outside the web root and are mounted as a volume.
 DRUPAL_PRIVATE_FILES_DIR="${DRUPAL_PRIVATE_FILES_DIR:-/opt/drupal/private-files}"
 
+# Nextcloud mode: external (sidecar mount), sync (rclone bisync), none (no
+# Nextcloud). Unset falls back to sync when all three NEXTCLOUD_* credentials
+# are set, otherwise to none.
+nextcloud_mount_mode="${NEXTCLOUD_MOUNT_MODE:-}"
+if [ -z "${nextcloud_mount_mode}" ]; then
+  if [[ -n "${NEXTCLOUD_BASE_URL:-}" && -n "${NEXTCLOUD_LOGIN_NAME:-}" && -n "${NEXTCLOUD_APP_PASSWORD:-}" ]]; then
+    nextcloud_mount_mode="sync"
+  else
+    nextcloud_mount_mode="none"
+  fi
+fi
+
 # Install WissKI Environment.
 echo -e "\n \n \n"
 echo -e "\033[38;5;208mWW      WW   iii   sss   sss   KK   KK   III\033[0m"
@@ -169,11 +181,14 @@ for mountPoint in /opt/drupal/web/sites /opt/drupal/private-files "${DRUPAL_PRIV
   fi
 done
 
-# Project files mount target under private files. mkdir only — never
-# chown/chmod -R this tree; with NEXTCLOUD_MOUNT_MODE=external it may be a
-# sidecar FUSE/WebDAV mount of remote data.
+# Project files mount target under private files, not created without
+# Nextcloud. mkdir only — never chown/chmod -R this tree; with
+# NEXTCLOUD_MOUNT_MODE=external it may be a sidecar FUSE/WebDAV mount of
+# remote data.
 NEXTCLOUD_MOUNT_RELATIVE_PATH=project_files
-mkdir -p "${DRUPAL_PRIVATE_FILES_DIR}/${NEXTCLOUD_MOUNT_RELATIVE_PATH}"
+if [ "${nextcloud_mount_mode}" != "none" ]; then
+  mkdir -p "${DRUPAL_PRIVATE_FILES_DIR}/${NEXTCLOUD_MOUNT_RELATIVE_PATH}"
+fi
 
 # Composer cache must stay writable by www-data (docker exec package checks).
 # Ownership below the top level is baked at build time and only ever written
@@ -480,18 +495,8 @@ EOF
     echo -e "\033[0;33mOPENID CONNECTION SKIPPED\033[0m\n"
   fi
 
-  # Enable nextcloud webdav mount module (shipped in the image).
-  # Modes: external (sidecar mount), sync (rclone bisync), none (disabled).
-  # Unset with all three NEXTCLOUD_* credentials falls back to sync.
-  nextcloud_mount_mode="${NEXTCLOUD_MOUNT_MODE:-}"
-  if [ -z "${nextcloud_mount_mode}" ]; then
-    if [[ -n "${NEXTCLOUD_BASE_URL:-}" && -n "${NEXTCLOUD_LOGIN_NAME:-}" && -n "${NEXTCLOUD_APP_PASSWORD:-}" ]]; then
-      nextcloud_mount_mode="sync"
-    else
-      nextcloud_mount_mode="none"
-    fi
-  fi
-
+  # Enable nextcloud webdav mount module (shipped in the image) according to
+  # the mode resolved at the top.
   case "${nextcloud_mount_mode}" in
     external)
       # NEXTCLOUD_BASE_URL is always passed by the SCS Manager and is stored as
@@ -777,7 +782,7 @@ fi
 
 # Idempotent every-boot upgrade: switch existing sync installs to external when
 # the deployment requests NEXTCLOUD_MOUNT_MODE=external (no per-instance steps).
-if [ "${NEXTCLOUD_MOUNT_MODE:-}" = "external" ]; then
+if [ "${nextcloud_mount_mode}" = "external" ]; then
   desired_path="private://${NEXTCLOUD_MOUNT_RELATIVE_PATH}"
   current_mode=$(drush config-get nextcloud_webdav_mount.settings operation_mode --format=string 2>/dev/null || true)
   current_path=$(drush config-get nextcloud_webdav_mount.settings external_mount_path --format=string 2>/dev/null || true)

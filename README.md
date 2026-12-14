@@ -187,6 +187,15 @@ When `OPENID_CONNECT_CLIENT_SECRET` is set, all of the following are required:
 
 In SCS deployments, prefer `NEXTCLOUD_MOUNT_MODE=external`: the Nextcloud share is mounted by a sidecar into the private-files volume, and this image only enables the Drupal module in passive external mode (no credentials, no rclone sync, no FUSE in the container). See the SCS Manager deployment docs for the sidecar stack wiring.
 
+#### Without Nextcloud
+
+Set `NEXTCLOUD_MOUNT_MODE=none` and leave the other `NEXTCLOUD_*` variables unset. The minimal set is then the variables of the sections Database, Drupal, Redis, WissKI and Triplestore; OpenID Connect stays optional. `example-env` is such a set. In this mode the container:
+
+- does not enable `nextcloud_webdav_mount`, so there is no "Remote drive" menu link;
+- does not create `private-files/project_files`; files stay in the private-files volume.
+
+The WissKI starter recipe and the default data model need no Nextcloud module. If the stack still bind-mounts a folder to `private-files/project_files`, Docker creates that folder as the mount target; leave the bind out to run without it.
+
 ## Initial Setup Process
 
 On first startup (when no install marker exists), the container will:

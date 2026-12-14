@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Without Nextcloud (`NEXTCLOUD_MOUNT_MODE=none`, or unset without Nextcloud
+  credentials) the entrypoint no longer creates the empty
+  `private-files/project_files` folder. The README describes the minimal
+  variable set for a WissKI without Nextcloud. Installations with `external`
+  or `sync` are unchanged.
+  Related: soda-collections-objects-data-literacy/wisski-base-image#5
+
 ## [5.11.0] - 2026-11-23
 
 ### Changed
