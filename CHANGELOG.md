@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [5.11.1] - 2026-12-14
+
 ### Changed
 
 - Without Nextcloud (`NEXTCLOUD_MOUNT_MODE=none`, or unset without Nextcloud
