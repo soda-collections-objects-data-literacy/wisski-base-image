@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Import the default data model starter content (`content/` or `content.zip`) on first install and then set `system.site page.front` to `/wisski_home`. The recipe no longer imports that content or changes the front page; the previous entrypoint assumed `drush recipe` did both and left new sites without a Welcome page.
+
 ## [5.11.1] - 2026-12-14
 
 ### Changed

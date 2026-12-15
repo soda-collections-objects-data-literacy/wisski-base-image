@@ -609,20 +609,34 @@ EOF
       #curl -sSL 'https://wiss-ki.eu/example-contents' | curl -sS -w '\n%{http_code}\n' -X POST "${TS_WRITE_URL}" -H "Authorization: Token ${TS_TOKEN}" -H 'Content-Type: application/n-quads' --data-binary @-
 
 
-      # Start page and default menu items ship as core default content in the
-      # recipe's content/ directory and are imported by `drush recipe` above.
+      # The recipe ships optional starter content under content/ but does not
+      # import it or set the front page (see wisski_default_data_model README).
+      # The image applies that on first install for a ready Welcome page.
+      contentDir="../recipes/wisski_default_data_model/content"
+      contentZip="${contentDir}/content.zip"
+      echo -e "\033[0;33mIMPORT START PAGE AND DEFAULT MENU ITEMS.\033[0m\n"
+      if [ -f "${contentZip}" ] || [ -d "${contentDir}" ]; then
+        drush config:set single_content_sync.settings site_uuid_check 0 -y
+        if [ -f "${contentZip}" ]; then
+          drush content:import "${contentZip}"
+        else
+          drush content:import "${contentDir}"
+        fi
+        echo -e "\033[0;32mSTART PAGE AND DEFAULT MENU ITEMS IMPORTED.\033[0m\n"
 
-      echo -e "\033[0;33mSET FRONT PAGE.\033[0m\n"
-      # Set front page.
-      drush config:set system.site page.front /wisski_home -y
-      echo -e "\033[0;32mFRONT PAGE SET.\033[0m\n"
+        echo -e "\033[0;33mSET FRONT PAGE.\033[0m\n"
+        drush config:set system.site page.front /wisski_home -y
+        echo -e "\033[0;32mFRONT PAGE SET.\033[0m\n"
 
-      # /wisski_home exists only after the default data model content import.
-      if [ -n "${OPENID_CONNECT_CLIENT_SECRET}" ]; then
-        echo -e "\033[0;33mSET OPENID CONNECT REDIRECTS.\033[0m\n"
-        drush config:set openid_connect.settings redirect_login /wisski_home -y
-        drush config:set openid_connect.settings redirect_logout /wisski_home -y
-        echo -e "\033[0;32mOPENID CONNECT REDIRECTS SET.\033[0m\n"
+        # /wisski_home exists only after the starter content import.
+        if [ -n "${OPENID_CONNECT_CLIENT_SECRET}" ]; then
+          echo -e "\033[0;33mSET OPENID CONNECT REDIRECTS.\033[0m\n"
+          drush config:set openid_connect.settings redirect_login /wisski_home -y
+          drush config:set openid_connect.settings redirect_logout /wisski_home -y
+          echo -e "\033[0;32mOPENID CONNECT REDIRECTS SET.\033[0m\n"
+        fi
+      else
+        echo -e "\033[0;33mNo starter content in the recipe package; skipping front page import.\033[0m\n"
       fi
 
       echo -e "\033[0;33mDISABLE WISSKI MAIN MENU LINKS.\033[0m\n"
